@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Resultados — Opo Bombero</title>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&family=Source+Sans+3:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --red: #c0392b;
+    --red-light: #fdecea;
+    --red-dark: #922b21;
+    --green: #27ae60;
+    --green-light: #eafaf1;
+    --amber: #e67e22;
+    --amber-light: #fef9e7;
+    --gray-50: #f8f8f8;
+    --gray-100: #f0f0f0;
+    --gray-200: #e0e0e0;
+    --gray-500: #888;
+    --gray-700: #444;
+    --gray-900: #111;
+    --radius: 10px;
+    --radius-lg: 14px;
+  }
+  body {
+    font-family: 'Source Sans 3', sans-serif;
+    background: #fff;
+    color: var(--gray-900);
+    font-size: 14px;
+    line-height: 1.5;
+    padding: 0;
+  }
+  .dash-header {
+    background: var(--red);
+    color: white;
+    padding: 1.25rem 1.5rem;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .dash-header h1 {
+    font-family: 'Oswald', sans-serif;
+    font-size: 1.3rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+  .dash-header .updated {
+    font-size: 11px;
+    opacity: 0.75;
+    background: rgba(255,255,255,0.15);
+    padding: 3px 10px;
+    border-radius: 20px;
+  }
+  .dash-body { padding: 1.25rem; background: #fff; border: 1px solid var(--gray-200); border-top: none; border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
+
+  /* Filters */
+  .filter-block { margin-bottom: 1.25rem; }
+  .filter-label { font-family: 'Oswald', sans-serif; font-size: 11px; font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; color: var(--gray-500); margin-bottom: 6px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 6px; }
+  .fbtn {
+    font-size: 11px; font-family: 'Oswald', sans-serif; font-weight: 400;
+    letter-spacing: 0.5px; padding: 5px 13px; border-radius: 20px;
+    border: 1px solid var(--gray-200); background: var(--gray-50);
+    color: var(--gray-700); cursor: pointer; transition: all .15s;
+  }
+  .fbtn:hover { border-color: var(--red); color: var(--red); }
+  .fbtn.active { background: var(--red); color: white; border-color: var(--red); }
+  .fbtn.date-active { background: #1a5276; color: white; border-color: #1a5276; }
+  .fbtn.date-active:hover { background: #1a5276; color: white; }
+
+  /* Metrics */
+  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-bottom: 1.25rem; }
+  .metric { background: var(--gray-50); border-radius: var(--radius); padding: 0.9rem 1rem; border: 1px solid var(--gray-100); }
+  .metric-label { font-size: 11px; color: var(--gray-500); margin-bottom: 4px; }
+  .metric-value { font-family: 'Oswald', sans-serif; font-size: 1.6rem; font-weight: 700; color: var(--gray-900); line-height: 1; }
+  .metric-sub { font-size: 10px; color: var(--gray-500); margin-top: 3px; }
+
+  /* Charts row */
+  .charts-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-bottom: 1.25rem; }
+  .card { background: #fff; border: 1px solid var(--gray-200); border-radius: var(--radius-lg); padding: 1rem 1.25rem; }
+  .card-title { font-family: 'Oswald', sans-serif; font-size: 13px; font-weight: 600; letter-spacing: 0.3px; color: var(--gray-700); margin-bottom: 12px; text-transform: uppercase; }
+
+  /* Bar rows */
+  .bar-row { display: flex; align-items: center; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--gray-100); }
+  .bar-row:last-child { border-bottom: none; }
+  .bar-name { font-size: 12px; color: var(--gray-700); min-width: 115px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar-bg { flex: 1; height: 6px; background: var(--gray-100); border-radius: 3px; }
+  .bar-fill { height: 6px; border-radius: 3px; transition: width 0.6s ease; }
+  .bar-pct { font-size: 12px; font-weight: 600; min-width: 36px; text-align: right; }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; table-layout: fixed; }
+  thead th { text-align: left; padding: 7px 8px; color: var(--gray-500); font-weight: 600; font-family: 'Oswald', sans-serif; font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase; border-bottom: 2px solid var(--gray-100); }
+  tbody tr:hover { background: var(--gray-50); }
+  tbody td { padding: 7px 8px; border-bottom: 1px solid var(--gray-100); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pill { display: inline-block; font-size: 10px; padding: 2px 8px; border-radius: 10px; font-weight: 600; font-family: 'Oswald', sans-serif; letter-spacing: 0.3px; }
+  .pill-green { background: var(--green-light); color: #1e8449; }
+  .pill-red   { background: var(--red-light);   color: var(--red-dark); }
+  .pill-amber { background: var(--amber-light);  color: #a04000; }
+</style>
+</head>
+<body>
+
+<div class="dash-header">
+  <h1>📊 Mis Resultados — Oposiciones Bombero</h1>
+  <span class="updated">Actualizado: Mayo 2026</span>
+</div>
+
+<div class="dash-body">
+  <div class="filter-block">
+    <div class="filter-label">Materia</div>
+    <div class="filters" id="filters"></div>
+  </div>
+  <div class="filter-block">
+    <div class="filter-label">Mes y año</div>
+    <div class="filters" id="dateFilters"></div>
+  </div>
+  <div class="metrics" id="metrics"></div>
+  <div class="charts-row">
+    <div class="card">
+      <div class="card-title">Media por materia</div>
+      <div id="bars"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Evolución temporal</div>
+      <div style="position:relative;width:100%;height:200px;">
+        <canvas id="lineChart" role="img" aria-label="Evolución de notas a lo largo del tiempo"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title" id="tableTitle">Todos los tests</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:40%">Test</th>
+            <th style="width:12%;text-align:center">Nota</th>
+            <th style="width:13%;text-align:center">Tiempo</th>
+            <th style="width:16%;text-align:center">Fecha</th>
+            <th style="width:19%;text-align:center">Estado</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+// =============================================
+// DATOS — reemplaza este array con el nuevo CSV
+// al actualizar, solo cambia esta sección
+// =============================================
+const DATA = [
+  { name: "Test Repaso Ayto. Murcia VIII",    materia: "Ayto. Murcia",      score: 0,     dur: 6,    date: "25/02/2026" },
+  { name: "Test Repaso Ayto. Murcia VII",     materia: "Ayto. Murcia",      score: 0,     dur: 6,    date: "24/02/2026" },
+  { name: "Test Repaso Ayto. Murcia VII",     materia: "Ayto. Murcia",      score: 0,     dur: 6,    date: "23/02/2026" },
+  { name: "Test Repaso Ayto. Murcia VI",      materia: "Ayto. Murcia",      score: 0,     dur: 6,    date: "23/02/2026" },
+  { name: "Examen Ayto. Murcia 2023",         materia: "Ayto. Murcia",      score: 0,     dur: 6,    date: "22/02/2026" },
+  { name: "Examen Ayto. Murcia Cond. 2021",   materia: "Ayto. Murcia",      score: 0,     dur: 11,   date: "22/02/2026" },
+  { name: "Examen Ayto. Murcia 2017",         materia: "Ayto. Murcia",      score: 0,     dur: 13,   date: "22/02/2026" },
+  { name: "Test Tema 2 GENERAL Cartagena",    materia: "Cartagena",         score: 0,     dur: 584,  date: "05/01/2026" },
+  { name: "Test Constitución II",             materia: "Constitución",      score: 41.81, dur: 766,  date: "16/11/2025" },
+  { name: "Test KitKat Repaso Aleatorio",     materia: "Repaso General",    score: 46.80, dur: 285,  date: "31/10/2025" },
+  { name: "Materias Peligrosas V",            materia: "Mat. Peligrosas",   score: 25.52, dur: 835,  date: "26/04/2025" },
+  { name: "Materias Peligrosas IV",           materia: "Mat. Peligrosas",   score: 62.76, dur: 815,  date: "26/04/2025" },
+  { name: "Kit Kat Materias Peligrosas",      materia: "Mat. Peligrosas",   score: 73.40, dur: 184,  date: "20/04/2025" },
+  { name: "Kit Kat Materias Peligrosas",      materia: "Mat. Peligrosas",   score: 46.80, dur: 158,  date: "12/04/2025" },
+  { name: "Kit Kat Agentes Extintores",       materia: "Agentes Extint.",   score: 73.40, dur: 283,  date: "24/03/2025" },
+  { name: "Agentes Extintores I",             materia: "Agentes Extint.",   score: 57.44, dur: 909,  date: "23/03/2025" },
+  { name: "Kit Kat Agentes Extintores",       materia: "Agentes Extint.",   score: 20.20, dur: 282,  date: "22/03/2025" },
+  { name: "Kit Kat Agentes Extintores",       materia: "Agentes Extint.",   score: 73.40, dur: 246,  date: "20/03/2025" },
+  { name: "Kit Kat Agentes Extintores",       materia: "Agentes Extint.",   score: 33.50, dur: 262,  date: "19/03/2025" },
+  { name: "Kit Kat Constitución",             materia: "Constitución",      score: 90.00, dur: 244,  date: "14/03/2025" },
+  { name: "Kit Kat Constitución",             materia: "Constitución",      score: 46.80, dur: 417,  date: "11/03/2025" },
+  { name: "Kit Kat Constitución",             materia: "Constitución",      score: 50.10, dur: 105,  date: "12/03/2025" },
+  { name: "Kit Kat Constitución",             materia: "Constitución",      score: 13.50, dur: 303,  date: "12/03/2025" },
+  { name: "Test Constitución I",              materia: "Constitución",      score: 3.58,  dur: 203,  date: "11/03/2025" },
+  { name: "Teoría del Fuego III",             materia: "Teoría del Fuego",  score: 45.56, dur: 347,  date: "05/02/2025" },
+  { name: "Test Proc. Administrativo",        materia: "Proc. Adm.",        score: 59.42, dur: 2826, date: "22/01/2025" },
+  { name: "Test Proc. Administrativo",        materia: "Proc. Adm.",        score: 12.02, dur: 134,  date: "02/01/2025" },
+  { name: "Test Proc. Administrativo",        materia: "Proc. Adm.",        score: 2.00,  dur: 10,   date: "02/01/2025" },
+  { name: "Test Constitución V",              materia: "Constitución",      score: 65.15, dur: 1001, date: "26/12/2024" },
+  { name: "Test Constitución I",              materia: "Constitución",      score: 2.50,  dur: 6,    date: "25/12/2024" },
+  { name: "Test Constitución I",              materia: "Constitución",      score: 25.00, dur: 90,   date: "25/12/2024" },
+  { name: "Test Constitución I",              materia: "Constitución",      score: 5.88,  dur: 68,   date: "25/12/2024" },
+  { name: "Test Constitución IV",             materia: "Constitución",      score: 1.67,  dur: 50,   date: "24/12/2024" },
+  { name: "Repaso Legislación I",             materia: "Legislación",       score: 33.00, dur: 39,   date: "22/12/2024" },
+  { name: "Test Constitución I",              materia: "Constitución",      score: 66.00, dur: 896,  date: "19/12/2024" },
+  { name: "Test Constitución I",              materia: "Constitución",      score: 33.00, dur: 18,   date: "19/12/2024" },
+  { name: "Test Constitución I",              materia: "Constitución",      score: 66.00, dur: 39,   date: "19/12/2024" },
+];
+// =============================================
+
+let activeMateria = "Todas";
+let activeDate = "Todos";
+let lineInst = null;
+
+const MESES = ["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
+const materias = ["Todas", ...Array.from(new Set(DATA.map(r => r.materia)))];
+
+// Genera lista de mes/año únicos ordenados desc
+function getDateOptions() {
+  const set = new Set(DATA.map(r => {
+    const parts = r.date.split('/');
+    return parts[1] + '/' + parts[2]; // MM/YYYY
+  }));
+  return ["Todos", ...Array.from(set).sort((a,b) => {
+    const [ma,ya] = a.split('/'); const [mb,yb] = b.split('/');
+    return (yb - ya) || (mb - ma);
+  })];
+}
+
+function dateBtnLabel(d) {
+  if (d === "Todos") return "Todos";
+  const [m, y] = d.split('/');
+  return MESES[parseInt(m,10)-1] + ' ' + y;
+}
+
+function incomplete(r) { return r.score === 0 && r.dur < 30; }
+function filtered() {
+  let data = activeMateria === "Todas" ? DATA : DATA.filter(r => r.materia === activeMateria);
+  if (activeDate !== "Todos") {
+    const [fm, fy] = activeDate.split('/');
+    data = data.filter(r => {
+      const parts = r.date.split('/');
+      return parts[1] === fm && parts[2] === fy;
+    });
+  }
+  return data;
+}
+
+// Convierte score (porcentaje 0-100) a nota sobre 10 con 1 decimal
+function toNota(score) { return (score / 10).toFixed(1); }
+
+function durFmt(s) {
+  if (s < 60) return s + "s";
+  return Math.floor(s/60) + "m " + (s % 60) + "s";
+}
+function pillHtml(r) {
+  if (incomplete(r)) return '<span class="pill pill-amber">Sin completar</span>';
+  if (r.score >= 50)  return '<span class="pill pill-green">Aprobado</span>';
+  return '<span class="pill pill-red">Suspenso</span>';
+}
+function scoreColor(s) { return s >= 50 ? '#1e8449' : '#922b21'; }
+
+function renderFilters() {
+  document.getElementById('filters').innerHTML = materias.map(m =>
+    `<button class="fbtn${m === activeMateria ? ' active' : ''}" onclick="setMateria('${m}')">${m}</button>`
+  ).join('');
+  const dateOptions = getDateOptions();
+  document.getElementById('dateFilters').innerHTML = dateOptions.map(d =>
+    `<button class="fbtn${d === activeDate ? ' date-active' : ''}" onclick="setDate('${d}')">${dateBtnLabel(d)}</button>`
+  ).join('');
+}
+
+function renderMetrics() {
+  const data = filtered();
+  const done  = data.filter(r => !incomplete(r));
+  const scores = done.map(r => r.score);
+  const avg  = scores.length ? scores.reduce((a,b)=>a+b,0)/scores.length : 0;
+  const best = scores.length ? Math.max(...scores) : 0;
+  const passed = done.filter(r => r.score >= 50).length;
+  document.getElementById('metrics').innerHTML = [
+    ['Tests',        data.length,            done.length + ' completados'],
+    ['Nota media',   toNota(avg),            'sobre 10'],
+    ['Mejor nota',   toNota(best),           'sobre 10'],
+    ['Aprobados',    passed,                 'de ' + done.length + ' completados'],
+  ].map(([l,v,s]) =>
+    `<div class="metric"><div class="metric-label">${l}</div><div class="metric-value">${v}</div><div class="metric-sub">${s}</div></div>`
+  ).join('');
+}
+
+function renderBars() {
+  const data = filtered().filter(r => !incomplete(r));
+  const byM = {};
+  data.forEach(r => { (byM[r.materia] = byM[r.materia]||[]).push(r.score); });
+  const entries = Object.entries(byM).map(([m,s])=>({m, avg: s.reduce((a,b)=>a+b,0)/s.length})).sort((a,b)=>b.avg-a.avg);
+  document.getElementById('bars').innerHTML = entries.length
+    ? entries.map(e => `
+        <div class="bar-row">
+          <span class="bar-name">${e.m}</span>
+          <div class="bar-bg"><div class="bar-fill" style="width:${Math.round(e.avg)}%;background:${e.avg>=50?'#27ae60':'#c0392b'};"></div></div>
+          <span class="bar-pct" style="color:${scoreColor(e.avg)}">${toNota(e.avg)}</span>
+        </div>`).join('')
+    : '<p style="font-size:12px;color:#aaa;padding:8px 0;">Sin datos para mostrar</p>';
+}
+
+function renderLine() {
+  const data = filtered().filter(r => !incomplete(r) && r.dur > 30).slice(-14);
+  if (lineInst) { lineInst.destroy(); lineInst = null; }
+  if (!data.length) return;
+  lineInst = new Chart(document.getElementById('lineChart'), {
+    type: 'line',
+    data: {
+      labels: data.map(r => r.name.length > 16 ? r.name.slice(0,16)+'…' : r.name),
+      datasets: [{
+        data: data.map(r => parseFloat(toNota(r.score))),
+        borderColor: '#c0392b', backgroundColor: 'rgba(192,57,43,0.07)',
+        borderWidth: 2, pointRadius: 4, tension: 0.35, fill: true,
+        pointBackgroundColor: data.map(r => r.score >= 50 ? '#27ae60' : '#c0392b'),
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { font: { size: 10 }, maxRotation: 45, autoSkip: true }, grid: { display: false } },
+        y: { min: 0, max: 10, ticks: { callback: v => v.toFixed(1), font: { size: 11 } }, grid: { color: '#f0f0f0' } }
+      }
+    }
+  });
+}
+
+function renderTable() {
+  const data = filtered();
+  let title = activeMateria === "Todas" ? "Todos los tests" : "Tests · " + activeMateria;
+  if (activeDate !== "Todos") title += " · " + dateBtnLabel(activeDate);
+  document.getElementById('tableTitle').textContent = title;
+  document.getElementById('tbody').innerHTML = data.map(r => {
+    const scoreText = incomplete(r) ? '—' : toNota(r.score);
+    const scoreCol  = incomplete(r) ? '#888' : scoreColor(r.score);
+    return `<tr>
+      <td style="color:#111;font-weight:500;">${r.name}</td>
+      <td style="text-align:center;font-weight:700;color:${scoreCol};">${scoreText}</td>
+      <td style="text-align:center;color:#888;">${durFmt(r.dur)}</td>
+      <td style="text-align:center;color:#888;">${r.date}</td>
+      <td style="text-align:center;">${pillHtml(r)}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderAll() {
+  renderFilters();
+  renderMetrics();
+  renderBars();
+  renderLine();
+  renderTable();
+}
+
+function setMateria(m) { activeMateria = m; renderAll(); }
+function setDate(d)    { activeDate = d;    renderAll(); }
+
+renderAll();
+</script>
+</body>
+</html>
